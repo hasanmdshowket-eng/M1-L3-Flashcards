@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Development of Science Knowledge - Flashcards</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for visual icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Enforcing Times New Roman as requested */
+        body {
+            font-family: "Times New Roman", Times, serif;
+            background-color: #f3f4f6; /* Light gray background typical of test-prep apps */
+            color: #374151;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tnr-font {
+            font-family: "Times New Roman", Times, serif !important;
+        }
+
+        /* Magoosh-Style Header */
+        .magoosh-header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* 3D Flip Card CSS */
+        .flip-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 400px;
+            margin: 0 auto;
+        }
+        
+        .flip-container.flipped .flipper {
+            transform: rotateY(180deg);
+        }
+
+        .flipper {
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .front, .back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2.5rem;
+            text-align: center;
+            border: 2px solid #e5e7eb;
+        }
+
+        .back {
+            transform: rotateY(180deg);
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        /* Custom Button Styles */
+        .btn-magoosh-blue {
+            background-color: #2563eb;
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .btn-magoosh-blue:hover { background-color: #1d4ed8; }
+        
+        .btn-knew-it {
+            background-color: #10b981;
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .btn-knew-it:hover { background-color: #059669; }
+
+        .btn-review {
+            background-color: #ef4444;
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .btn-review:hover { background-color: #dc2626; }
+
+        .hidden { display: none !important; }
+        
+        /* Progress Bar */
+        .progress-bg { background-color: #e5e7eb; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden;}
+        .progress-bar { background-color: #2563eb; height: 100%; transition: width 0.3s ease; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="magoosh-header py-4 px-6 sticky top-0 z-50 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-layer-group text-2xl text-blue-600"></i>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Science Mastery Deck</h1>
+                <p class="text-sm text-gray-500 italic">Grade 8 Bilingual Program</p>
+            </div>
+        </div>
+        <div id="timer-container" class="hidden flex items-center bg-gray-100 px-4 py-2 rounded-lg font-bold text-gray-700 border border-gray-200">
+            <i class="fa-regular fa-clock mr-2 text-blue-600"></i>
+            <span id="timer-display" class="text-xl">10:00</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- ================= START SCREEN ================= -->
+        <section id="start-screen" class="bg-white rounded-xl shadow-lg p-10 max-w-lg w-full text-center border-t-4 border-blue-600">
+            <i class="fa-solid fa-brain text-6xl text-blue-500 mb-6"></i>
+            <h2 class="text-3xl font-bold mb-4">Ready to Review?</h2>
+            <p class="text-lg text-gray-600 mb-8">You have <strong>30 flashcards</strong> covering the development of science knowledge. You will have <strong>10 minutes</strong> to complete the deck.</p>
+            
+            <div class="text-left mb-6">
+                <label class="block text-gray-700 font-bold mb-2 text-lg" for="student-name">Student Name:</label>
+                <input class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg tnr-font" type="text" id="student-name" placeholder="Enter your full name">
+                <p id="name-error" class="text-red-500 text-sm mt-2 hidden font-bold">Please enter your name to begin.</p>
+            </div>
+
+            <button onclick="startSession()" class="w-full btn-magoosh-blue font-bold py-4 rounded-lg text-xl shadow-md">
+                Start Flashcards
+            </button>
+        </section>
+
+        <!-- ================= FLASHCARD SCREEN ================= -->
+        <section id="flashcard-screen" class="hidden max-w-2xl w-full">
+            
+            <!-- Progress Header -->
+            <div class="mb-6">
+                <div class="flex justify-between text-lg font-bold text-gray-600 mb-2">
+                    <span id="card-counter">Card 1 of 30</span>
+                    <span id="mastery-counter" class="text-green-600"><i class="fa-solid fa-check mr-1"></i>0 Mastered</span>
+                </div>
+                <div class="progress-bg">
+                    <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- The Card -->
+            <div id="flashcard" class="flip-container mb-8 cursor-pointer" onclick="flipCard()">
+                <div class="flipper">
+                    <!-- Front (Question) -->
+                    <div class="front">
+                        <span class="absolute top-4 left-4 text-gray-400 text-sm font-bold uppercase tracking-wider">Front</span>
+                        <h3 id="card-question" class="text-3xl md:text-4xl font-bold text-gray-800 leading-tight"></h3>
+                        <p class="absolute bottom-6 text-gray-400 italic text-sm"><i class="fa-solid fa-hand-pointer mr-1"></i> Click to flip</p>
+                    </div>
+                    <!-- Back (Answer) -->
+                    <div class="back">
+                        <span class="absolute top-4 left-4 text-blue-400 text-sm font-bold uppercase tracking-wider">Back</span>
+                        <h3 id="card-answer" class="text-2xl md:text-3xl font-bold text-blue-900 leading-relaxed"></h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div id="pre-flip-controls" class="text-center">
+                <button onclick="flipCard()" class="btn-magoosh-blue text-white font-bold py-3 px-8 rounded-full text-lg shadow-md w-48">
+                    Show Answer
+                </button>
+            </div>
+
+            <div id="post-flip-controls" class="hidden flex justify-center space-x-4">
+                <button onclick="recordAnswer('review')" class="btn-review font-bold py-3 px-6 rounded-lg text-lg shadow-md flex-1 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark mr-2 text-xl"></i> Didn't Know It
+                </button>
+                <button onclick="recordAnswer('knew')" class="btn-knew-it font-bold py-3 px-6 rounded-lg text-lg shadow-md flex-1 flex items-center justify-center">
+                    <i class="fa-solid fa-check mr-2 text-xl"></i> Knew It
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= RESULTS SCREEN ================= -->
+        <section id="results-screen" class="hidden bg-white rounded-xl shadow-lg p-10 max-w-2xl w-full text-center border-t-8 border-green-500">
+            <i class="fa-solid fa-trophy text-6xl text-yellow-400 mb-4"></i>
+            <h2 class="text-4xl font-bold mb-2">Session Complete!</h2>
+            <p id="student-greeting" class="text-xl text-gray-600 mb-8"></p>
+
+            <div class="grid grid-cols-2 gap-6 mb-8">
+                <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+                    <div class="text-4xl font-bold text-green-600 mb-2" id="score-knew">0</div>
+                    <div class="text-lg text-green-800 font-semibold">Mastered</div>
+                </div>
+                <div class="bg-red-50 p-6 rounded-lg border border-red-200">
+                    <div class="text-4xl font-bold text-red-600 mb-2" id="score-review">0</div>
+                    <div class="text-lg text-red-800 font-semibold">Needs Review</div>
+                </div>
+            </div>
+
+            <p class="text-lg text-gray-700 mb-8 max-w-md mx-auto">
+                Download your understanding report below. It contains a full breakdown of the concepts you need to review based on your self-assessment.
+            </p>
+
+            <button onclick="downloadReport()" class="btn-magoosh-blue font-bold py-4 px-8 rounded-lg text-xl shadow-lg w-full flex items-center justify-center">
+                <i class="fa-solid fa-file-word text-2xl mr-3"></i> Download Understanding Report
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Custom Modal for Alerts -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl p-8 max-w-sm w-full text-center shadow-2xl">
+            <i class="fa-solid fa-hourglass-end text-5xl text-amber-500 mb-4"></i>
+            <h3 class="text-2xl font-bold text-gray-800 mb-2">Time's Up!</h3>
+            <p class="text-gray-600 mb-6 text-lg">Your 10 minutes are over. Let's look at your results.</p>
+            <button onclick="closeModalAndShowResults()" class="btn-magoosh-blue font-bold py-2 px-8 rounded-lg">View Results</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Flashcard Data (30 Cards) ---
+        const flashcards = [
+            { q: "What is the main characteristic of scientific knowledge over time?", a: "It is constantly being updated and is self-correcting." },
+            { q: "What analogy is used to describe how science knowledge builds up?", a: "Building with LEGOs (adding bricks, redesigning sections)." },
+            { q: "What must scientists be willing to do when new evidence opposes old ideas?", a: "Change their minds." },
+            { q: "How did Ancient Egyptians contribute to early science?", a: "They tracked stars to create calendars for farming." },
+            { q: "How did the Ancient Greek philosopher Aristotle try to explain the world?", a: "By using pure logic." },
+            { q: "What was a major flaw in Aristotle's scientific method?", a: "He never performed careful experiments to test his logic." },
+            { q: "Define 'The Lever'.", a: "A simple machine made of a rigid bar that pivots around a fixed point called a fulcrum." },
+            { q: "Define 'The Aqueduct'.", a: "A brilliant piece of engineering using gravity to transport fresh water across long distances." },
+            { q: "What is a 'Sundial' used for?", a: "An early clock used to predict the movement of the Sun across the sky." },
+            { q: "What scientific concept does the Sundial demonstrate?", a: "Earth's rotation." },
+            { q: "In ancient times, what was scientific knowledge initially based on?", a: "Myths and gods." },
+            { q: "After myths, what did ancient knowledge transition to?", a: "Observation and philosophical reasoning." },
+            { q: "What was the main limitation of ancient scientific knowledge?", a: "It was based only on what the naked eye could see, not empirical evidence." },
+            { q: "When did the Scientific Revolution occur?", a: "From the 1500s to the 1700s." },
+            { q: "What era did the Scientific Revolution create?", a: "What we call 'The Modern Science'." },
+            { q: "How did the scientific approach shift during the Scientific Revolution?", a: "It shifted from pure logic to active experimentation and testing ideas." },
+            { q: "Define 'Empirical evidence'.", a: "Knowledge gathered from experiments and direct observation, not guesswork." },
+            { q: "What became the standard of gaining knowledge during the Scientific Revolution?", a: "The scientific method." },
+            { q: "Who improved the telescope and aimed it at the sky?", a: "Galileo Galilei." },
+            { q: "What did Galileo discover with his telescope?", a: "Mountains on the Moon and moons orbiting Jupiter." },
+            { q: "What did the microscope reveal to scientists?", a: "The tiny world of living things, cells, and microorganisms." },
+            { q: "What is the 'Geocentric Model' (Old Idea)?", a: "The belief that Earth is the center of the universe." },
+            { q: "What is the 'Heliocentric Model' (New Idea)?", a: "Earth and other planets orbit the Sun." },
+            { q: "Who proved the Heliocentric Model using telescopes?", a: "Copernicus and Galileo." },
+            { q: "What did Isaac Newton develop?", a: "The Three Laws of Motion and the Law of Universal Gravitation." },
+            { q: "What was Charles Darwin's major contribution?", a: "The Theory of Evolution by natural selection." },
+            { q: "What medical discovery helped create vaccines and save lives?", a: "The discovery that microorganisms cause disease." },
+            { q: "What revolution was caused by new discoveries in physics and chemistry?", a: "The Industrial Revolution." },
+            { q: "Name three inventions formed during the Industrial Revolution.", a: "The steam engine, light bulb, and telephone." },
+            { q: "What modern tool allows doctors to view real-time photos of the brain?", a: "The MRI Scanner." }
+        ];
+
+        // --- State Variables ---
+        let studentName = "";
+        let currentIndex = 0;
+        let isFlipped = false;
+        let timerInterval;
+        let timeRemaining = 600; // 10 minutes
+        let masteredCount = 0;
+        let reviewCount = 0;
+        let cardResults = []; // Stores objects: { question, answer, status }
+
+        // --- Initialization ---
+        function startSession() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            if (!nameInput) {
+                document.getElementById('name-error').classList.remove('hidden');
+                return;
+            }
+            
+            studentName = nameInput;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('flashcard-screen').classList.remove('hidden');
+            document.getElementById('timer-container').classList.remove('hidden');
+            
+            loadCard();
+            startTimer();
+        }
+
+        // --- Card Logic ---
+        function loadCard() {
+            if (currentIndex >= flashcards.length) {
+                endSession();
+                return;
+            }
+
+            // Reset flip state
+            isFlipped = false;
+            document.getElementById('flashcard').classList.remove('flipped');
+            document.getElementById('pre-flip-controls').classList.remove('hidden');
+            document.getElementById('post-flip-controls').classList.add('hidden');
+
+            // Load text
+            document.getElementById('card-question').innerText = flashcards[currentIndex].q;
+            document.getElementById('card-answer').innerText = flashcards[currentIndex].a;
+
+            // Update Progress
+            document.getElementById('card-counter').innerText = `Card ${currentIndex + 1} of ${flashcards.length}`;
+            let percentage = (currentIndex / flashcards.length) * 100;
+            document.getElementById('progress-bar').style.width = percentage + '%';
+        }
+
+        function flipCard() {
+            if (isFlipped) return; // Only flip once via this button/click
+            
+            isFlipped = true;
+            document.getElementById('flashcard').classList.add('flipped');
+            
+            // Swap controls
+            document.getElementById('pre-flip-controls').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('post-flip-controls').classList.remove('hidden');
+            }, 300); // Wait for half the flip animation
+        }
+
+        function recordAnswer(status) {
+            // Save result
+            cardResults.push({
+                q: flashcards[currentIndex].q,
+                a: flashcards[currentIndex].a,
+                status: status // 'knew' or 'review'
+            });
+
+            if (status === 'knew') {
+                masteredCount++;
+                document.getElementById('mastery-counter').innerHTML = `<i class="fa-solid fa-check mr-1"></i>${masteredCount} Mastered`;
+            } else {
+                reviewCount++;
+            }
+
+            // Next card
+            currentIndex++;
+            loadCard();
+        }
+
+        // --- Timer Logic ---
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                
+                if (timeRemaining <= 60) {
+                    document.getElementById('timer-container').classList.add('bg-red-100', 'border-red-300', 'text-red-700');
+                    document.getElementById('timer-container').classList.remove('bg-gray-100', 'border-gray-200', 'text-gray-700');
+                    document.querySelector('.fa-clock').classList.replace('text-blue-600', 'text-red-600');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('custom-modal').classList.remove('hidden');
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeRemaining / 60);
+            const s = timeRemaining % 60;
+            document.getElementById('timer-display').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function closeModalAndShowResults() {
+            document.getElementById('custom-modal').classList.add('hidden');
+            
+            // Fill remaining un-answered cards as 'unanswered' for the report
+            while(currentIndex < flashcards.length) {
+                cardResults.push({
+                    q: flashcards[currentIndex].q,
+                    a: flashcards[currentIndex].a,
+                    status: 'unanswered'
+                });
+                currentIndex++;
+            }
+            
+            endSession();
+        }
+
+        // --- End Session & Reporting ---
+        function endSession() {
+            clearInterval(timerInterval);
+            document.getElementById('flashcard-screen').classList.add('hidden');
+            document.getElementById('timer-container').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+
+            document.getElementById('student-greeting').innerText = `Excellent work, ${studentName}!`;
+            document.getElementById('score-knew').innerText = masteredCount;
+            document.getElementById('score-review').innerText = reviewCount + (flashcards.length - (masteredCount + reviewCount)); // Include unanswered as review
+        }
+
+        function downloadReport() {
+            let date = new Date().toLocaleDateString();
+
+            // Build HTML content formatted for MS Word
+            let docContent = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>Understanding Report</title>
+                    <style>
+                        body { font-family: 'Times New Roman', Times, serif; color: #000; }
+                        h1 { color: #1e3a8a; text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; }
+                        .stats { background-color: #f3f4f6; padding: 15px; margin-bottom: 20px; font-size: 14pt; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #9ca3af; padding: 10px; text-align: left; vertical-align: top; }
+                        th { background-color: #e5e7eb; }
+                        .knew { color: #059669; font-weight: bold; }
+                        .review { color: #dc2626; font-weight: bold; }
+                        .unanswered { color: #d97706; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Development of Science Knowledge<br>Flashcard Understanding Report</h1>
+                    
+                    <div class="stats">
+                        <p><strong>Student Name:</strong> ${studentName}</p>
+                        <p><strong>Date Completed:</strong> ${date}</p>
+                        <p><strong>Mastered Concepts:</strong> ${masteredCount} / 30</p>
+                        <p><strong>Concepts for Review:</strong> ${30 - masteredCount} / 30</p>
+                    </div>
+
+                    <h2>Detailed Breakdown</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="5%">#</th>
+                                <th width="40%">Concept / Question</th>
+                                <th width="40%">Correct Answer</th>
+                                <th width="15%">Self-Assessment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            cardResults.forEach((res, index) => {
+                let statusHtml = "";
+                if (res.status === 'knew') statusHtml = "<span class='knew'>Mastered</span>";
+                else if (res.status === 'review') statusHtml = "<span class='review'>Needs Review</span>";
+                else statusHtml = "<span class='unanswered'>Ran out of time</span>";
+
+                docContent += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${res.q}</td>
+                        <td>${res.a}</td>
+                        <td>${statusHtml}</td>
+                    </tr>
+                `;
+            });
+
+            docContent += `
+                        </tbody>
+                    </table>
+                    <br>
+                    <p style="text-align: center; font-style: italic; color: #6b7280;">Generated by Science Mastery Flashcard Tool.</p>
+                </body>
+                </html>
+            `;
+
+            // Create Blob and trigger download
+            const blob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Flashcard_Report_${studentName.replace(/\s+/g, '_')}.doc`;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
